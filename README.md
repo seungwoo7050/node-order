@@ -2,11 +2,11 @@
   <h1 align="center">node-order</h1>
   <p align="center"><b>소규모 판매자를 위한 온라인 쇼핑몰 및 백오피스 웹 서비스</b></p>
   <p align="center">
-    <a href="https://shop.43-202-205-93.sslip.io/shop"><b>라이브 데모</b></a> |
-    <a href="https://shop.43-202-205-93.sslip.io/admin"><b>관리자 콘솔 데모 (kim / 1234)</b></a>
+    <a href="https://shop.161-33-38-36.sslip.io/shop"><b>라이브 데모</b></a> |
+    <a href="https://shop.161-33-38-36.sslip.io/admin"><b>관리자 콘솔 데모 (kim / 1234)</b></a>
   </p>
   <p align="center">
-    NestJS | Next.js 16 (App Router) | Prisma 7 | PostgreSQL 17 | Redis 7 | Toss Payments | Stripe | MCP | Caddy | AWS<br>
+    NestJS | Next.js 16 (App Router) | Prisma 7 | PostgreSQL 17 | Redis 7 | Toss Payments | Stripe | MCP | Caddy | OCI | Cloudflare R2<br>
     단위, 통합, E2E 테스트 | Caddy Blue/Green 무중단 배포
   </p>
 </p>
@@ -31,11 +31,11 @@
 
 | `editorial-atelier` (기본) | `muji-hara` | `zavanas-archive` |
 | :---: | :---: | :---: |
-| [![Editorial Atelier 테마](docs/assets/theme-editorial.png)](https://shop.43-202-205-93.sslip.io/shop?design=editorial-atelier) | [![MUJI Hara 테마](docs/assets/theme-muji.png)](https://shop.43-202-205-93.sslip.io/shop?design=muji-hara) | [![Zavanas Archive 테마](docs/assets/theme-zavanas.png)](https://shop.43-202-205-93.sslip.io/shop?design=zavanas-archive) |
+| [![Editorial Atelier 테마](docs/assets/theme-editorial.png)](https://shop.161-33-38-36.sslip.io/shop?design=editorial-atelier) | [![MUJI Hara 테마](docs/assets/theme-muji.png)](https://shop.161-33-38-36.sslip.io/shop?design=muji-hara) | [![Zavanas Archive 테마](docs/assets/theme-zavanas.png)](https://shop.161-33-38-36.sslip.io/shop?design=zavanas-archive) |
 | 좌측 고정 카테고리 트리, 2:3 룩북 그리드 | 상단 4분할 탭, 1:1 정방형 격자 | 인라인 텍스트 필터, 1:1 테두리 카드 |
-| [카탈로그](https://shop.43-202-205-93.sslip.io/shop?design=editorial-atelier) / [상품 상세](https://shop.43-202-205-93.sslip.io/shop/6?design=editorial-atelier) | [카탈로그](https://shop.43-202-205-93.sslip.io/shop?design=muji-hara) / [상품 상세](https://shop.43-202-205-93.sslip.io/shop/6?design=muji-hara) | [카탈로그](https://shop.43-202-205-93.sslip.io/shop?design=zavanas-archive) / [상품 상세](https://shop.43-202-205-93.sslip.io/shop/6?design=zavanas-archive) |
+| [카탈로그](https://shop.161-33-38-36.sslip.io/shop?design=editorial-atelier) / [상품 상세](https://shop.161-33-38-36.sslip.io/shop/6?design=editorial-atelier) | [카탈로그](https://shop.161-33-38-36.sslip.io/shop?design=muji-hara) / [상품 상세](https://shop.161-33-38-36.sslip.io/shop/6?design=muji-hara) | [카탈로그](https://shop.161-33-38-36.sslip.io/shop?design=zavanas-archive) / [상품 상세](https://shop.161-33-38-36.sslip.io/shop/6?design=zavanas-archive) |
 
-- **관리자 콘솔 (`kim` / `1234`)**: [로그인](https://shop.43-202-205-93.sslip.io/login) | [대시보드](https://shop.43-202-205-93.sslip.io/admin) | [상점 설정](https://shop.43-202-205-93.sslip.io/admin/settings)
+- **관리자 콘솔 (`kim` / `1234`)**: [로그인](https://shop.161-33-38-36.sslip.io/login) | [대시보드](https://shop.161-33-38-36.sslip.io/admin) | [상점 설정](https://shop.161-33-38-36.sslip.io/admin/settings)
 - **데모 안내**: 로그인 화면에서 임시 계정으로 바로 둘러볼 수 있으며, 매일 03:30 KST 데이터베이스 백업이 성공하면 04:00 KST에 상품과 데모 주문을 초기 상태로 복원합니다. 결제는 테스트 모드로 동작합니다.
 
 ---
@@ -50,7 +50,7 @@ flowchart TD
         Agent["AI 에이전트 (MCP)"]
     end
 
-    subgraph Edge["인프라 프록시 (AWS EC2)"]
+    subgraph Edge["인프라 프록시 (Oracle Cloud Always Free VM)"]
         Caddy["Caddy 리버스 프록시\nHTTPS / Blue-Green 스위칭"]
     end
 
@@ -63,9 +63,9 @@ flowchart TD
     end
 
     subgraph Data["데이터 및 캐시 계층"]
-        PG[("PostgreSQL 17\n주문 / 재고 잠금 / Outbox")]
+        PG[("컨테이너 PostgreSQL 17\n주문 / 재고 잠금 / Outbox")]
         Redis[("Redis 7\n캐시 / 검색어 / Rate Limit")]
-        Storage[("S3 / RustFS\n상품 이미지 / DB 백업")]
+        Storage[("Cloudflare R2 / RustFS\n상품 이미지 / DB 백업")]
     end
 
     User -->|HTTPS| Caddy
@@ -170,7 +170,7 @@ sequenceDiagram
 
 - **AES-256-GCM API 금고**: 외부 API 비밀키를 DB에 암호화해 보관(조회 응답 시 마스킹)하므로 재배포 없이 키를 교체하거나 긴급 차단할 수 있습니다.
 - **판매자용 MCP 서버**: `POST /mcp` 엔드포인트에서 Bearer 토큰 권한 검증, `<untrusted>` 이스케이프, `mcp_audit_log` 감사 기록을 강제합니다.
-- **관측성 및 일일 시드 복원**: Sentry `scrubEvent`로 개인정보를 가리고, 매일 03:30 KST S3 DB 백업이 성공한 날에만 04:00 KST 데모 데이터를 초기 상태로 복원합니다.
+- **관측성 및 일일 시드 복원**: Sentry `scrubEvent`로 개인정보를 가리고, 매일 03:30 KST Cloudflare R2 DB 백업이 성공한 날에만 04:00 KST 데모 데이터를 초기 상태로 복원합니다.
 
 ### 7. AI 코딩 에이전트 작업 하네스
 
@@ -241,17 +241,13 @@ npm run verify
 
 ---
 
-## 무중단 배포 (AWS EC2 Caddy Blue/Green)
+## 무중단 배포 (Oracle Cloud Always Free VM Caddy Blue/Green)
 
-단일 EC2 인스턴스 안에서 Caddy 리버스 프록시와 두 벌의 컨테이너 슬롯(Blue/Green)으로 배포 중 요청 실패를 막습니다.
+단일 Oracle Cloud Always Free VM 안에서 Caddy 리버스 프록시, 컨테이너 PostgreSQL 17, Redis 7, Cloudflare R2(이미지 및 DB 백업), 두 벌의 컨테이너 슬롯(Blue/Green)으로 배포 중 요청 실패를 막습니다.
 
 - **릴리스 흐름**: `release.sh up <새_태그>` (대기 슬롯 기동, 마이그레이션 및 데모 시드 동기화), Playwright 스모크 테스트, `release.sh switch` (Caddy 리버스 프록시 트래픽 전환) 순서로 진행하며 문제 발생 시 `rollback.sh`로 즉시 복귀합니다.
-- **고정비 0원 폴백 기동**: 외부 유료 키(`LLM_API_KEY`, `STRIPE_SECRET_KEY`, `SENTRY_DSN`, `JUSO_API_KEY`)가 비어 있어도 폴백 모드로 기동되어 고정 SaaS 비용 없이 상점을 운영할 수 있습니다.
-- **서버 환경변수 동기화**:
-  ```sh
-  # 토스 테스트 키, 도로명주소 API 키 등을 서버 .env에 전달 (배포 전 선반영)
-  TOSS_CLIENT_KEY=test_ck_... TOSS_SECRET_KEY=test_sk_... JUSO_API_KEY=... bash deploy/aws/60-server-env.sh
-  ```
+- **고정비 0원 폴백 기동**: Oracle Cloud Always Free VM과 Cloudflare R2 무료 한도 위에서 동작하며, 외부 유료 키(`LLM_API_KEY`, `STRIPE_SECRET_KEY`, `SENTRY_DSN`, `JUSO_API_KEY`)가 비어 있어도 폴백 모드로 기동되어 고정 SaaS 비용 없이 상점을 운영할 수 있습니다.
+- **서버 환경변수 구성**: 운영 VM의 `/opt/node-order/.env`에서 호스트 도메인, 컨테이너 `PostgreSQL 17` 접속 정보, Cloudflare R2 엔드포인트와 키를 관리합니다. (`deploy/aws/`에는 이전 AWS EC2/RDS 프로비저닝 스크립트가 보관되어 있습니다.)
 
 ---
 
@@ -271,5 +267,5 @@ npm run verify
 
 - `SELECT ... FOR UPDATE` 비관적 잠금은 같은 상품이나 옵션에 결제가 동시에 몰릴 때 요청을 한 줄로 세우므로 대기 시간이 늘어납니다. 초과 판매 0건과 가격, 쿠폰 복합 검증 정합성을 처리량보다 우선한 선택입니다.
 - 트랜잭셔널 아웃박스는 워커 재시작이나 타임아웃 시 같은 이벤트를 두 번 보낼 수 있으므로(At-least-once), 이벤트를 받는 하위 핸들러와 웹훅 수신 측에서 중복 처리를 걸러내야 합니다.
-- 단일 EC2 인스턴스 안에서 두 슬롯을 교대로 띄우는 블루/그린 구조라 전환 시점에 메모리를 두 배로 쓰며, EC2 호스트 자체가 재부팅될 때는 서비스가 멈춥니다.
+- 단일 Oracle Cloud VM 안에서 두 슬롯을 교대로 띄우는 블루/그린 구조라 전환 시점에 메모리를 두 배로 쓰며, VM 호스트 자체가 재부팅될 때는 서비스가 멈춥니다.
 - 동시 결제 부하 테스트(k6)와 장애 주입 시나리오는 로컬 및 리허설 환경과 테스트 결제 키 기준으로 검증한 결과이며, 실제 상용 결제 대금이 오간 운영 트래픽은 아닙니다.
