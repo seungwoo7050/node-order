@@ -10,6 +10,7 @@ const config = JSON.parse(await new Promise((resolve) => {
 }));
 
 let total = 0;
+let steadyTotal = 0;
 let fail = false;
 for (const [name, svc] of Object.entries(config.services)) {
   if (svc.profiles?.includes("tools")) continue;
@@ -21,6 +22,7 @@ for (const [name, svc] of Object.entries(config.services)) {
   }
   const mb = bytes / 1024 / 1024;
   total += mb;
+  if (!name.endsWith("-green")) steadyTotal += mb;
   console.log(`     ${name.padEnd(14)} ${mb}MB`);
 }
 const budget = hostMb - reserveMb;
@@ -28,6 +30,6 @@ if (total > budget) {
   console.log(`FAIL 합계 ${total}MB > ${budget}MB(서버 ${hostMb}MB − OS·도커 ${reserveMb}MB)`);
   fail = true;
 } else {
-  console.log(`ok   합계 ${total}MB ≤ ${budget}MB(서버 ${hostMb}MB − OS·도커 ${reserveMb}MB, 블루·그린 두 벌 포함)`);
+  console.log(`ok   합계 ${total}MB ≤ ${budget}MB(서버 ${hostMb}MB − OS·도커 ${reserveMb}MB, 블루·그린 두 벌 포함, 단일 슬롯 평상시 ${steadyTotal}MB)`);
 }
 process.exit(fail ? 1 : 0);

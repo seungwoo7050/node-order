@@ -25,7 +25,7 @@ expect() {
 
 expect 0 "경보마다 runbook 절이 docs/runbook.md에 있다" runbook "$root/monitoring/alert-rules.yml" "$root"
 expect 0 "경보마다 promtool 테스트가 있다" tests "$root/monitoring/alert-rules.yml" "$root/monitoring/alert-rules.test.yml"
-expect 0 "운영 Compose에 Prometheus 보존 7일과 두 컨테이너의 메모리 상한이 있다" compose "$root/deploy/compose.yml"
+expect 0 "운영 Compose에 Prometheus 보존 3일과 두 컨테이너의 메모리 상한이 있다" compose "$root/deploy/compose.yml"
 
 # 깨진 예: 런북에서 절 하나를 지우면 그 경보의 링크가 깨진다
 mkdir -p "$tmp/repo/docs"
@@ -56,7 +56,7 @@ echo "- [없는 절](#no-such-section)" >> "$tmp/repo/docs/runbook.md"
 expect 1 "런북 안 링크가 없는 절을 가리키면 막는다" runbook "$root/monitoring/alert-rules.yml" "$tmp/repo"
 
 # 깨진 예: 보존 기간·메모리 상한이 빠진 Compose
-sed '/retention.time=7d/d' "$root/deploy/compose.yml" > "$tmp/no-retention.yml"
+sed '/retention.time=3d/d' "$root/deploy/compose.yml" > "$tmp/no-retention.yml"
 expect 1 "Prometheus 보존 기간이 없으면 막는다" compose "$tmp/no-retention.yml"
 awk '/^  alertmanager:/ { am = 1 } am && /mem_limit/ { next } { print }' "$root/deploy/compose.yml" > "$tmp/no-mem.yml"
 expect 1 "Alertmanager 메모리 상한이 없으면 막는다" compose "$tmp/no-mem.yml"

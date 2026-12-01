@@ -4,9 +4,9 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "3" }
 
-# 메모리 상한(31 후속). 서버는 t3.small(2GB). 전환 순간에는 api·web가 두 벌씩 함께 뜬다:
-#   OS·도커 256 + caddy 64 + redis 128 + prometheus 256 + alertmanager 64 = 768MB
-#   남은 1280MB / 두 벌 = 640MB → api 448MB(관찰 약 380MiB) + web 192MB
+# 메모리 상한(31 후속). 서버는 OCI Always Free VM(1GB RAM + 4GB Swap). 전환 순간에는 api·web가 두 벌씩 함께 뜬다:
+#   db 192 + redis 64 + caddy 64 + prometheus 192 + alertmanager 48 + (api 384 + web 192) × 2 = 1712MB ≤ 1792MB
+#   단일 슬롯 평상시 합계: 1136MB
 # V8 힙 상한(--max-old-space-size)을 컨테이너 상한보다 낮게 두어, 힙이 차면 OOM kill 전에 GC가 먼저 돈다.
 # 합계는 monitoring/test.sh가 docker compose config로 다시 센다(check-memory-budget.mjs)
 x-api: &api
@@ -14,9 +14,14 @@ x-api: &api
   restart: unless-stopped
   init: true
   stop_grace_period: 30s
-  mem_limit: 448m
+  mem_limit: 384m
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
   environment: &api-env
-    NODE_OPTIONS: --max-old-space-size=320
+    NODE_OPTIONS: --max-old-space-size=256
     PORT: "4000"
     JWT_SECRET: ${JWT_SECRET:?}
     DEMO_LOGIN: ${DEMO_LOGIN:-0}
@@ -27,11 +32,13 @@ x-api: &api
     FRONTEND_URL: https://${WEB_HOST}
     ACCESS_TOKEN_TTL: 15m
     DATABASE_URL: ${DATABASE_URL:?}
-    NODE_EXTRA_CA_CERTS: /certs/rds-ca.pem
     REDIS_URL: redis://redis:6379
-    S3_ENDPOINT: ""
-    S3_REGION: ${AWS_REGION:?}
+    S3_ENDPOINT: ${S3_ENDPOINT:-}
+    S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT:-}}
+    S3_REGION: ${AWS_REGION:-auto}
     S3_BUCKET: ${S3_BUCKET:?}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:-}
     LOG_LEVEL: info
     GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
     GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
@@ -51,8 +58,6 @@ x-api: &api
     BUSINESS_METRICS_INTERVAL_MS: ${BUSINESS_METRICS_INTERVAL_MS:-30000}
     FULFILLMENT_OVERDUE_DAYS: ${FULFILLMENT_OVERDUE_DAYS:-3}
     LLM_DAILY_TOKEN_BUDGET: ${LLM_DAILY_TOKEN_BUDGET:-200000}
-  volumes:
-    - ./rds-ca.pem:/certs/rds-ca.pem:ro
   healthcheck:
     test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
     interval: 5s
@@ -88,27 +93,55 @@ services:
       - ./live:/etc/caddy/live:ro
       - caddy_data:/data
 
+  db:
+    logging: *logging
+    image: postgres:17
+    restart: unless-stopped
+    mem_limit: 192m
+    command:
+      [
+        "postgres",
+        "-c", "shared_preload_libraries=pg_stat_statements",
+        "-c", "shared_buffers=32MB",
+        "-c", "work_mem=2MB",
+        "-c", "maintenance_work_mem=32MB",
+        "-c", "max_connections=35",
+      ]
+    environment:
+      POSTGRES_USER: order_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-owner-rehearsal}
+      POSTGRES_DB: order_api
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "order_owner", "-d", "order_api"]
+      interval: 5s
+      retries: 15
+
   redis:
     logging: *logging
     image: redis:7
     restart: unless-stopped
-    mem_limit: 128m
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: 64m
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
 
   migrate:
     logging: *logging
     image: ${IMAGE_PREFIX:-ghcr.io/seungwoo7050/node-order}/order-api-migrate:${RELEASE_TAG:-none}
     profiles: ["tools"]
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       DATABASE_URL: ${ADMIN_DATABASE_URL:?}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
-      NODE_EXTRA_CA_CERTS: /certs/rds-ca.pem
       REDIS_URL: redis://redis:6379
-      S3_ENDPOINT: ""
-      S3_REGION: ${AWS_REGION:?}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT:-}}
+      S3_REGION: ${AWS_REGION:-auto}
       S3_BUCKET: ${S3_BUCKET:?}
-    volumes:
-      - ./rds-ca.pem:/certs/rds-ca.pem:ro
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
 
   api-blue:
     <<: *api
@@ -160,12 +193,12 @@ services:
     logging: *logging
     image: prom/prometheus:v3.15.1
     restart: unless-stopped
-    mem_limit: 256m
+    mem_limit: 192m
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
-      - --storage.tsdb.retention.time=7d
-      - --storage.tsdb.retention.size=1GB
+      - --storage.tsdb.retention.time=3d
+      - --storage.tsdb.retention.size=512MB
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
@@ -178,7 +211,7 @@ services:
     logging: *logging
     image: prom/alertmanager:v0.34.2
     restart: unless-stopped
-    mem_limit: 64m
+    mem_limit: 48m
     # 설정은 render.sh가 환경변수로 만든다. 주소가 비어 있으면 null 수신자(기동은 된다)
     entrypoint: ["/bin/sh", "/etc/alertmanager/render.sh", "--run"]
     command: ["--storage.path=/alertmanager", "--cluster.listen-address="]
@@ -194,6 +227,7 @@ services:
       - alertmanager_data:/alertmanager
 
 volumes:
+  pg_data:
   caddy_data:
   prometheus_data:
   alertmanager_data:

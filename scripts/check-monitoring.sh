@@ -2,7 +2,7 @@
 # 경보 규칙과 런북·운영 Compose가 서로 맞는지 본다(도커 없이). 하네스 테스트(monitoring.test.sh)가 부른다.
 #   check-monitoring.sh runbook <규칙 파일> <저장소 루트>   경보마다 runbook annotation이 있고, 그 파일·절(#앵커)이 있다
 #   check-monitoring.sh tests <규칙 파일> <테스트 파일>     경보마다 promtool 테스트가 있다
-#   check-monitoring.sh compose <compose.yml>               prometheus 보존 7일, prometheus·alertmanager 메모리 상한
+#   check-monitoring.sh compose <compose.yml>               prometheus 보존 3일, prometheus·alertmanager 메모리 상한
 #   check-monitoring.sh windows <규칙 파일> <prometheus 설정>  rate·increase 창이 스크레이프 간격의 4배 이상
 # 문제가 있으면 한 줄씩 찍고 exit 1
 set -uo pipefail
@@ -75,7 +75,7 @@ check_compose() {
     grep -qE '^[[:space:]]+mem_limit:[[:space:]]*[0-9]+[kmg]?' <<<"${block}" || { echo "${svc}: mem_limit이 없다"; fail=1; }
   done
   block=$(service_block "$compose" prometheus)
-  grep -q -- '--storage.tsdb.retention.time=7d' <<<"${block}" || { echo "prometheus: 보존 기간 7일(--storage.tsdb.retention.time=7d)이 없다"; fail=1; }
+  grep -q -- '--storage.tsdb.retention.time=3d' <<<"${block}" || { echo "prometheus: 보존 기간 3일(--storage.tsdb.retention.time=3d)이 없다"; fail=1; }
   return ${fail}
 }
 

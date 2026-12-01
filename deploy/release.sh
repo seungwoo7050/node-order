@@ -28,10 +28,11 @@ targets() {
 route() {
   if [ -n "${3:-}" ]; then
     printf '@preview header Cookie *deploy_slot=%s*\nhandle @preview {\n\theader X-Deploy-Slot preview\n\treverse_proxy web-%s:3000\n}\nhandle {\n\treverse_proxy web-%s:3000\n}\n' "$3" "$2" "$1" > live/web.caddy
+    printf '@preview header X-Deploy-Slot-Token %s\nhandle @preview {\n\theader X-Deploy-Slot preview\n\treverse_proxy api-%s:4000\n}\nhandle {\n\treverse_proxy api-%s:4000 # WebSocket(Upgrade)도 그대로 넘긴다\n}\n' "$3" "$2" "$1" > live/api.caddy
   else
     echo "reverse_proxy web-$1:3000" > live/web.caddy
+    echo "reverse_proxy api-$1:4000 # WebSocket(Upgrade)도 그대로 넘긴다" > live/api.caddy
   fi
-  echo "reverse_proxy api-$1:4000 # WebSocket(Upgrade)도 그대로 넘긴다" > live/api.caddy
   reload_caddy
   targets "$1"
 }
@@ -72,7 +73,7 @@ up() {
   env_of "$(upper "$IDLE")_TAG" > live/prev-idle-tag # abort가 되돌릴 값
   set_env "$(upper "$IDLE")_TAG" "$NEW"
   say "$IDLE 기동"
-  if ! "${DC[@]}" up -d --no-deps --wait --wait-timeout "${WAIT_TIMEOUT:-120}" "api-$IDLE" "web-$IDLE"; then
+  if ! "${DC[@]}" up -d --no-deps --wait --wait-timeout "${WAIT_TIMEOUT:-180}" "api-$IDLE" "web-$IDLE"; then
     say "== ${IDLE}가 준비되지 않았다 → 트래픽은 ${ACTIVE:-(없음)}에 그대로 둔다"
     "${DC[@]}" logs --tail 20 "api-$IDLE" || true
     abort
