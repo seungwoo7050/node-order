@@ -60,9 +60,9 @@ x-api: &api
     LLM_DAILY_TOKEN_BUDGET: ${LLM_DAILY_TOKEN_BUDGET:-200000}
   healthcheck:
     test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-    interval: 5s
-    retries: 6
-    start_period: 20s
+    interval: 10s
+    retries: 12
+    start_period: 60s
 
 x-web: &web
   logging: *logging
@@ -72,9 +72,9 @@ x-web: &web
   mem_limit: 192m
   healthcheck:
     test: ["CMD", "node", "-e", "fetch('http://localhost:3000/login').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-    interval: 5s
-    retries: 6
-    start_period: 10s
+    interval: 10s
+    retries: 12
+    start_period: 45s
 
 services:
   caddy:

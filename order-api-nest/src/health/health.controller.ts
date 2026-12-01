@@ -38,7 +38,7 @@ export class HealthController implements OnModuleDestroy {
     const results = await Promise.all(
       Object.entries(checks).map(async ([name, check]) => {
         try {
-          await withTimeout(check(), 1000);
+          await withTimeout(check(), 3000);
           return [name, "ok"] as const;
         } catch (err) {
           return [name, (err as Error).message || "error"] as const;
