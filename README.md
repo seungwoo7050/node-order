@@ -245,7 +245,8 @@ npm run verify
 
 단일 Oracle Cloud Always Free VM 안에서 Caddy 리버스 프록시, 컨테이너 PostgreSQL 17, Redis 7, Cloudflare R2(이미지 및 DB 백업), 두 벌의 컨테이너 슬롯(Blue/Green)으로 배포 중 요청 실패를 막습니다.
 
-- **릴리스 흐름**: `release.sh up <새_태그>` (대기 슬롯 기동, 마이그레이션 및 데모 시드 동기화), Playwright 스모크 테스트, `release.sh switch` (Caddy 리버스 프록시 트래픽 전환) 순서로 진행하며 문제 발생 시 `rollback.sh`로 즉시 복귀합니다.
+- **릴리스 흐름**: `release.sh up <새_태그>` (대기 슬롯 기동, 마이그레이션 및 데모 시드 동기화), Playwright 스모크 테스트, `release.sh switch` (Caddy 리버스 프록시 트래픽 전환) 순서로 진행하며 문제 발생 시 `rollback.sh`로 즉시 복귀합니다. 대기 슬롯 스모크 테스트에서는 브라우저 API 요청에도 `X-Deploy-Slot-Token` 헤더를 함께 실어 보내 운영 슬롯과 격리된 상태로 대기 Web과 API 슬롯을 예열하고 검증한 뒤 트래픽을 넘깁니다.
+- **저사양 단일 VM 전환 안정화**: 1 vCPU, 1GB RAM 환경에서 두 슬롯이 겹치는 전환 구간에도 안정적으로 기동하도록 컨테이너 메모리 상한 검사(`check-memory-budget.mjs`), 콜드 부트와 R2 `HeadBucket` 지연을 반영한 헬스체크 타임아웃, I/O 경합 시 RLS `set_config` 세션 상태가 풀리지 않도록 Prisma 대화형 트랜잭션 타임아웃(15초) 상향을 적용했습니다.
 - **고정비 0원 폴백 기동**: Oracle Cloud Always Free VM과 Cloudflare R2 무료 한도 위에서 동작하며, 외부 유료 키(`LLM_API_KEY`, `STRIPE_SECRET_KEY`, `SENTRY_DSN`, `JUSO_API_KEY`)가 비어 있어도 폴백 모드로 기동되어 고정 SaaS 비용 없이 상점을 운영할 수 있습니다.
 - **서버 환경변수 구성**: 운영 VM의 `/opt/node-order/.env`에서 호스트 도메인, 컨테이너 `PostgreSQL 17` 접속 정보, Cloudflare R2 엔드포인트와 키를 관리합니다. (`deploy/aws/`에는 이전 AWS EC2/RDS 프로비저닝 스크립트가 보관되어 있습니다.)
 
