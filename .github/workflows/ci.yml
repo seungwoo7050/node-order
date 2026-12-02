@@ -240,18 +240,28 @@ jobs:
       - name: 대기 환경 API 확인
         id: preview-api
         run: |
+          ok=0
           for i in $(seq 1 12); do
-            curl -fsS -D - -H "X-Deploy-Slot-Token: $DEPLOY_SLOT_TOKEN" https://${{ vars.API_HOST }}/health/ready | tr -d '\r' | grep -qi '^x-deploy-slot: preview$' && exit 0
+            if curl -fsS -D - -H "X-Deploy-Slot-Token: $DEPLOY_SLOT_TOKEN" https://${{ vars.API_HOST }}/health/ready | tr -d '\r' | grep -qi '^x-deploy-slot: preview$'; then
+              ok=1
+              break
+            fi
             echo " ($i) 다시 시도"
             sleep 5
           done
-          curl -fsS -D - -H "X-Deploy-Slot-Token: $DEPLOY_SLOT_TOKEN" https://${{ vars.API_HOST }}/health/ready
-          exit 1
+          if [ "$ok" != "1" ]; then
+            curl -fsS -D - -H "X-Deploy-Slot-Token: $DEPLOY_SLOT_TOKEN" https://${{ vars.API_HOST }}/health/ready
+            exit 1
+          fi
+          curl -fsS -o /dev/null -H "X-Deploy-Slot-Token: $DEPLOY_SLOT_TOKEN" https://${{ vars.API_HOST }}/products || true
+          curl -fsS -o /dev/null -b "deploy_slot=$DEPLOY_SLOT_TOKEN" https://${{ vars.WEB_HOST }}/login || true
+          curl -fsS -o /dev/null -b "deploy_slot=$DEPLOY_SLOT_TOKEN" https://${{ vars.WEB_HOST }}/shop || true
       - name: 스모크 테스트(대기 환경)
         id: smoke
         working-directory: order-console-next
         env:
           SMOKE_URL: https://${{ vars.WEB_HOST }}
+          SMOKE_API_URL: https://${{ vars.API_HOST }}
         run: npm run test:smoke
       - name: 트래픽 넘기기
         run: ssh ubuntu@${{ vars.DEPLOY_HOST }} bash /opt/node-order/release.sh switch

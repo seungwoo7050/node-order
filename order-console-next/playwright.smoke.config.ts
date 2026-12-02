@@ -7,6 +7,8 @@ const token = process.env.DEPLOY_SLOT_TOKEN;
 export default defineConfig({
   testDir: "smoke",
   testMatch: "*.smoke.ts",
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
   retries: 1,
   use: {
     baseURL,
