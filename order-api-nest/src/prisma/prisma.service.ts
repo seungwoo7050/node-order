@@ -9,6 +9,7 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     if (!url) throw new Error("DATABASE_URL 환경변수가 없습니다");
     super({
       adapter: new PrismaPg({ connectionString: url }),
+      transactionOptions: { maxWait: 10000, timeout: 15000 },
       log: process.env.PRISMA_LOG === "query" ? ["query"] : [],
     });
   }
