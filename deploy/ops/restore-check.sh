@@ -16,11 +16,11 @@ trap cleanup EXIT
 
 pg sh -c 'psql "$ADMIN_DATABASE_URL" -qc "DROP DATABASE IF EXISTS '"$CHECK_DB"'" -c "CREATE DATABASE '"$CHECK_DB"'"'
 AWS_MOUNT_DIR="$WORK" aws_ s3 cp "s3://$BUCKET/$KEY" "$DUMP" --only-show-errors
-pg sh -c 'pg_restore --no-owner -d "$(echo "$ADMIN_DATABASE_URL" | sed -E "s|/order_api(\?|$)|/'"$CHECK_DB"'\1|")"' < "$DUMP"
+pg sh -c 'pg_restore --no-owner -d "$(echo "$ADMIN_DATABASE_URL" | sed -E "s#/order_api(\?|\$)#/'"$CHECK_DB"'\1#")"' < "$DUMP"
 
 COUNTS="select 'users', count(*) from users union all select 'products', count(*) from products union all select 'orders', count(*) from orders union all select 'order_items', count(*) from order_items order by 1"
 live=$(pg sh -c "psql \"\$ADMIN_DATABASE_URL\" -At -F ' ' -c \"$COUNTS\"")
-restored=$(pg sh -c "psql \"\$(echo \"\$ADMIN_DATABASE_URL\" | sed -E 's|/order_api(\?|$)|/$CHECK_DB\\1|')\" -At -F ' ' -c \"$COUNTS\"")
+restored=$(pg sh -c 'psql "$(echo "$ADMIN_DATABASE_URL" | sed -E "s#/order_api(\?|\$)#/'"$CHECK_DB"'\1#")" -At -F " " -c "'"$COUNTS"'"')
 paste <(echo "$live") <(echo "$restored") | awk 'BEGIN { print "테이블        운영  복원" } { printf "%-12s %5s %5s%s\n", $1, $2, $4, ($2 == $4 ? "" : "  ← 다르다(백업 뒤에 바뀌었을 수 있다)") }'
 
 if [ "$(echo "$restored" | grep -c .)" -ne 4 ] || echo "$restored" | grep -Eq '^(users|products) 0$'; then
