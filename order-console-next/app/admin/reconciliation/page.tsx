@@ -21,7 +21,7 @@ const KIND_LABEL: Record<Kind, string> = {
   amount_mismatch: "금액 다름",
   status_mismatch: "상태 다름",
   missing_in_db: "PG에만 있음",
-  missing_in_pg: "우리에만 있음",
+  missing_in_pg: "상점에만 있음",
   refund_mismatch: "환불액 다름",
 };
 const KINDS = Object.keys(KIND_LABEL) as Kind[];
@@ -55,7 +55,7 @@ function IssueRow({ issue }: { issue: Issue }) {
         {issue.orderId && <Link href={`/admin/orders/${issue.orderId}`}>주문 #{issue.orderId}</Link>}
         {issue.resolvedAt && <span className="text-ok">해결됨 {dateTime(issue.resolvedAt)}</span>}
       </p>
-      <p className="num text-[0.82rem]">우리: {show(issue.ourValue)} · PG: {show(issue.pgValue)}</p>
+      <p className="num text-[0.82rem]">상점: {show(issue.ourValue)} · PG: {show(issue.pgValue)}</p>
       <p className="text-[0.75rem] text-muted">처음 발견 {dateTime(issue.firstSeenAt)} · 마지막 발견 {dateTime(issue.lastSeenAt)}</p>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); mutation.mutate(!issue.resolvedAt); }}>
         <label className="sr-only" htmlFor={`note-${issue.id}`}>메모</label>
@@ -123,7 +123,9 @@ function Runs() {
           <tr className="border-b border-line-strong">
             <th scope="col" className="py-2 font-normal text-muted">기준일</th>
             <th scope="col" className="py-2 font-normal text-muted">PG</th>
-            <th scope="col" className="py-2 text-right font-normal text-muted">PG·우리·불일치</th>
+            <th scope="col" className="py-2 text-right font-normal text-muted">PG 거래</th>
+            <th scope="col" className="py-2 text-right font-normal text-muted">상점 DB</th>
+            <th scope="col" className="py-2 text-right font-normal text-muted">불일치</th>
             <th scope="col" className="py-2 pl-4 font-normal text-muted">결과</th>
           </tr>
         </thead>
@@ -132,7 +134,9 @@ function Runs() {
             <tr key={r.id} className="border-b border-line">
               <td className="num py-2">{new Date(r.periodStart).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</td>
               <td className="py-2">{PROVIDER_LABEL[r.provider] ?? r.provider}</td>
-              <td className="num py-2 text-right">{r.pgCount} · {r.dbCount} · {r.issueCount}</td>
+              <td className="num py-2 text-right">{r.pgCount}</td>
+              <td className="num py-2 text-right">{r.dbCount}</td>
+              <td className={cn("num py-2 text-right", r.issueCount > 0 && "text-danger font-medium")}>{r.issueCount}</td>
               <td className={cn("py-2 pl-4", r.error && "text-danger")}>{r.error ? `실패: ${r.error}` : r.finishedAt ? "완료" : "진행 중"}</td>
             </tr>
           ))}

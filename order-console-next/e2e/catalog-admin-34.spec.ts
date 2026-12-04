@@ -36,7 +36,7 @@ test.describe("34-catalog-admin e2e", () => {
     await expect(sidebar.getByRole("link", { name: "상품 관리" })).toBeVisible();
     await expect(sidebar.getByRole("link", { name: "카테고리 관리" })).toBeVisible();
     await expect(sidebar.getByRole("link", { name: "회원 관리" })).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "시스템·API 금고" })).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "시스템·API 설정" })).toBeVisible();
   });
 
   test("카탈로그 카테고리 트리 및 상점 필터 바 확인", async ({ page }) => {
@@ -54,17 +54,17 @@ test.describe("34-catalog-admin e2e", () => {
     await expect(page.getByTestId("category-tree")).toBeVisible();
   });
 
-  test("시스템 제어 및 API 금고 화면 확인", async ({ page }) => {
+  test("시스템 제어 및 API 설정 화면 확인", async ({ page }) => {
     await loginAsKim(page);
 
     await page.goto("/admin/system");
-    await expect(page.getByRole("heading", { name: "시스템·API 금고" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "시스템·API 설정" })).toBeVisible();
     await expect(page.getByTestId("control-pause-paid-apis")).toBeVisible();
     await expect(page.getByTestId("control-maintenance-mode")).toBeVisible();
 
     // /admin/integrations 경로도 동일하게 동작 (별칭 라우트)
     await page.goto("/admin/integrations");
-    await expect(page.getByRole("heading", { name: "시스템·API 금고" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "시스템·API 설정" })).toBeVisible();
   });
 
   test("회원 및 고객 관리 화면 접근 확인", async ({ page }) => {

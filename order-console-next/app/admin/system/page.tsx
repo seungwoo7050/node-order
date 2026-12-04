@@ -48,7 +48,7 @@ const DB_ENTITY_LABELS: Record<string, string> = {
   returns: "반품 요청",
   shipments: "출고·송장",
   outboxEvents: "아웃박스 이벤트",
-  integrationSecrets: "암호화 금고 키",
+  integrationSecrets: "암호화 API 키",
 };
 
 const BILLING_TYPE_LABELS: Record<string, string> = {
@@ -115,7 +115,7 @@ export default function AdminSystemPage() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin-system-overview"] });
-      alert("비밀값이 안전하게 암호화되어 금고에 저장되었습니다.");
+      alert("비밀값이 안전하게 암호화되어 저장되었습니다.");
     },
     onError: (err: unknown) => setError(err instanceof Error ? err.message : "비밀값 저장 실패"),
   });
@@ -148,7 +148,7 @@ export default function AdminSystemPage() {
   if (isPending || !data) {
     return (
       <main className="page flex-1 pb-12 pt-2">
-        <h1 className="title mb-6">시스템·API 금고</h1>
+        <h1 className="title mb-6">시스템·API 설정</h1>
         <p className="text-sm text-muted">시스템 상태를 불러오는 중입니다…</p>
       </main>
     );
@@ -158,11 +158,11 @@ export default function AdminSystemPage() {
 
   return (
     <main className="page flex-1 pb-12 pt-2">
-      <h1 className="title mb-6">시스템·API 금고 및 런타임 제어</h1>
+      <h1 className="title mb-6">시스템·API 설정 및 런타임 제어</h1>
 
       <AdminOnly
         readOnlyNote="데모 관리자는 볼 수만 있습니다. 긴급 스위치 제어 및 API 키 저장·삭제는 실제 관리자(kim)만 할 수 있습니다."
-        note="외부 연동 API 키(AES-256-GCM 암호화 금고)와 유료 API 차단·점검 모드 등 런타임 긴급 스위치를 제어합니다."
+        note="외부 연동 API 키(AES-256-GCM 암호화 저장)와 유료 API 차단·점검 모드 등 런타임 긴급 스위치를 제어합니다."
       >
         {error && <p role="alert" className="alert mb-6">{error}</p>}
 
@@ -215,11 +215,11 @@ export default function AdminSystemPage() {
             </div>
           </section>
 
-          {/* 2. 연동 API 키 금고 (Vault) */}
+          {/* 2. 외부 연동 API 키 관리 */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="title text-base">외부 연동 API 키 금고 (AES-256-GCM)</h2>
+                <h2 className="title text-base">외부 연동 API 키 관리 (AES-256-GCM)</h2>
                 <p className="text-xs text-muted mt-0.5">
                   비밀값은 데이터베이스에 안전하게 암호화되어 보관되며 마스킹 처리되어 원문이 노출되지 않습니다.
                 </p>
@@ -259,7 +259,7 @@ export default function AdminSystemPage() {
                   disabled={saveSecretMutation.isPending || !secretValue.trim()}
                   className="btn btn-sm btn-primary whitespace-nowrap"
                 >
-                  금고에 저장
+                  암호화 저장
                 </button>
               </form>
             )}
@@ -284,7 +284,7 @@ export default function AdminSystemPage() {
                       <td className="py-2.5 px-3">
                         {s.configured ? (
                           <span className="rounded bg-green-50 text-green-700 px-1.5 py-0.5 border border-green-200">
-                            설정됨 ({s.source === "db" ? "DB 금고" : ".env"})
+                            설정됨 ({s.source === "db" ? "DB 저장" : ".env"})
                           </span>
                         ) : (
                           <span className="rounded bg-neutral-100 text-muted px-1.5 py-0.5">

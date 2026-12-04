@@ -32,7 +32,7 @@ const NAV_GROUPS = [
       { href: "/admin/settings", label: "상점 설정" },
       { href: "/admin/legal", label: "약관·방침" },
       { href: "/admin/mcp", label: "AI 도우미 연결(MCP)" },
-      { href: "/admin/system", label: "시스템·API 금고" },
+      { href: "/admin/system", label: "시스템·API 설정" },
     ],
   },
 ];
